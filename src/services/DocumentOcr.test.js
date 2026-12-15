@@ -59,3 +59,16 @@ test('recognizes mixed-language documents independently per page and continues a
   assert.equal(results[1].language, languages[1]);
   assert.equal(results[2].status, 'failed');
 });
+
+test('batch OCR discards results for pages changed during recognition', async () => {
+  const { applyRecognizedPages } = await import('./DocumentOcr.js');
+  const source=new Blob(['original']), rotated=new Blob(['rotated']);
+  const snapshots=[{id:'a',blob:source,width:200,height:300},{id:'b',blob:source,width:200,height:300}];
+  const result=id=>({pageId:id,status:'complete',text:'recognized',words:[{text:'secret'}],language:'eng'});
+  const changed={id:'a',blob:rotated,width:300,height:200,ocrStatus:'stale',ocrWords:[]};
+  const same={id:'b',blob:source,width:200,height:300,redactions:[{id:'r'}]};
+  const out=applyRecognizedPages([changed,same],snapshots,[result('a'),result('b')]);
+  assert.equal(out.pages[0],changed);assert.equal(out.pages[0].ocrStatus,'stale');
+  assert.equal(out.pages[1].ocrStatus,'complete');assert.deepEqual(out.pages[1].redactions,same.redactions);
+  assert.equal(out.changed,1);assert.equal(out.completed,1);
+});

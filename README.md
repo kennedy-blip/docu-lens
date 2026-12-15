@@ -19,8 +19,10 @@ Private, offline-first document scanning and PDF workspace built with Svelte 5, 
 
 ## Local development
 
+Use Node.js 22 or newer. The Capacitor 6 CLI is adapted at install time for patched tar 8; the compatibility patch fails closed if the upstream extractor changes.
+
 ```sh
-npm install
+npm ci
 npm run test:js
 npm run build
 npm run dev
