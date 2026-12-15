@@ -11,7 +11,7 @@ Private, offline-first document scanning and PDF workspace built with Svelte 5, 
 - Export PDFs with invisible selectable/searchable OCR text and self-contained HTML.
 - Export/import versioned .dlpack backups containing page images, redactions, and OCR metadata.
 - Keep documents in IndexedDB with bounded undo/redo.
-- Run local OCR with bundled English, German, French, and Spanish traineddata, worker, and WASM core.
+- Run local OCR with bundled English, German, French, Spanish, and Swahili traineddata, worker, and WASM core.
 - Suggest page corners, refine them with four draggable handles, and apply a local perspective warp.
 - Run integrity checks for page IDs, dimensions, missing images, redaction geometry, OCR geometry, stale OCR, and similar page fingerprints.
 - Install as a PWA and build an Android release APK through GitHub Actions.
@@ -36,7 +36,7 @@ cd android
 
 ## OCR and offline behavior
 
-OCR language models are copied into public/tesseract/lang during the build. The interface currently offers English, German, French, and Spanish. Recognition is performed locally; no page image or recognized text is sent to a remote OCR service. PWA users need an initial online install/cache so the worker, WASM core, and traineddata are available offline. Android builds package the assets.
+OCR language models are copied into public/tesseract/lang during the build. The interface currently offers English, German, French, Spanish, and Swahili. Automatic language detection runs locally against an initial OCR text sample, then uses the matching bundled OCR model when the result is supported. Users can disable detection and choose a language manually. Short, unclear, or unsupported-language samples are reported as uncertain instead of being presented as a confident identification. Recognition and detection are performed locally; no page image or recognized text is sent to a remote OCR service. PWA users need an initial online install/cache so the worker, WASM core, and traineddata are available offline. Android builds package the assets.
 
 ## Geometry and redaction safety
 
@@ -50,7 +50,7 @@ Redaction regions remain editable in the local workspace. Exporters burn opaque 
 
 ## Known limitations
 
-- OCR quality depends on image clarity, language selection, and page layout.
+- OCR quality depends on image clarity, language selection, and page layout. Automatic language detection is best-effort and can be uncertain on short, mixed-language, or low-quality pages; review the detected language and use manual selection when needed.
 - Automatic edge detection can fail on low contrast, patterned backgrounds, shadows, or documents touching image boundaries.
 - Camera permission/capture, offline launch, OCR performance, and sharing still need physical Android-device validation.
 - The integrity doctor is not a legal authenticity certificate.
