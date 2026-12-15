@@ -12,7 +12,7 @@ test('document doctor identifies duplicate ids, invalid dimensions, and missing 
 });
 
 test('document doctor blocks invalid redaction and OCR geometry', () => {
-  const page = { id: 'p1', width: 100, height: 100, blob: { size: 10 }, redactions: [{ id: 'r1', rect: { x0: 5, y0: 5, x1: 4, y1: 8 } }], ocrWords: [{ id: 'w1', rect: { x0: 0, y0: 0, x1: 100, y1: 100 }, includeInTextLayer: true }] };
+  const page = { id: 'p1', width: 100, height: 100, blob: { size: 10 }, redactions: [{ id: 'r1', rect: { x0: 5, y0: 5, x1: 4, y1: 8 } }], ocrWords: [{ id: 'w1', rect: { x0: 100, y0: 100, x1: 100, y1: 100 }, includeInTextLayer: true }] };
   const ids = auditDocument([page]).map(x => x.rule_id);
   assert.ok(ids.includes('REDACTION_GEOMETRY_INVALID'));
   assert.ok(ids.includes('OCR_WORD_GEOMETRY_INVALID'));
