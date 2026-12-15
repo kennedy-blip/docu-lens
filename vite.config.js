@@ -1,0 +1,1 @@
+import{defineConfig}from'vite';import{svelte}from'@sveltejs/vite-plugin-svelte';import{VitePWA}from'vite-plugin-pwa';export default defineConfig({plugins:[svelte(),VitePWA({registerType:'prompt',manifest:{name:'DOCU-LENS',short_name:'DOCU-LENS',start_url:'/',display:'standalone',background_color:'#080d12',theme_color:'#080d12'}})],build:{target:'es2022'}});
