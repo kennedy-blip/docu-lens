@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { orderCorners, validateCorners, perspectiveTransform } from './DocumentGeometry.js';
+
+test('orders four corners clockwise from top-left',()=>{
+ const p=orderCorners([{x:90,y:90},{x:10,y:10},{x:90,y:10},{x:10,y:90}]);
+ assert.deepEqual(p,[{x:10,y:10},{x:90,y:10},{x:90,y:90},{x:10,y:90}]);
+});
+test('rejects crossed, tiny and out-of-bounds quadrilaterals',()=>{
+ assert.equal(validateCorners([{x:1,y:1},{x:99,y:99},{x:99,y:1},{x:1,y:99}],100,100),false);
+ assert.equal(validateCorners([{x:2,y:2},{x:4,y:2},{x:4,y:4},{x:2,y:4}],100,100),false);
+ assert.equal(validateCorners([{x:-1,y:1},{x:90,y:1},{x:90,y:90},{x:1,y:90}],100,100),false);
+});
+test('perspective warp maps a rectangular page and preserves pixels',()=>{
+ const pixels=new Uint8ClampedArray(100*120*4);
+ for(let i=0;i<pixels.length;i+=4){pixels[i]=200;pixels[i+1]=100;pixels[i+2]=50;pixels[i+3]=255;}
+ const result=perspectiveTransform({data:pixels},100,120,[{x:0,y:0},{x:99,y:0},{x:99,y:119},{x:0,y:119}]);
+ assert.equal(result.width,99);assert.equal(result.height,119);
+ assert.equal(result.imageData.data[0],200);assert.equal(result.imageData.data[3],255);
+});
