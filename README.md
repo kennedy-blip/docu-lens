@@ -1,1 +1,50 @@
-# docu-lens
+# DOCU-LENS
+
+Private, offline-first document scanning and PDF workspace built with Svelte 5, Vite, and Capacitor 6. The browser workspace stores documents in IndexedDB; the Android shell uses the same local-first application.
+
+## Current capabilities
+
+- Import image pages from the device or capture a page with the Capacitor Camera plugin.
+- Organize a multi-page document: select, reorder, rotate, and delete pages.
+- Apply raster enhancement presets (original, document, grayscale, whiteboard, black and white).
+- Draw redaction rectangles directly on the page, select them, and remove them before export. PDF and HTML export burn the selected opaque black regions into output page pixels.
+- Export a raster PDF or a self-contained HTML document.
+- Export/import a portable `.dlpack` backup containing page images, document title, page order, dimensions, and redaction geometry.
+- Keep the active document in IndexedDB and use bounded undo/redo for edits.
+- Run deterministic integrity checks for duplicate page IDs, invalid dimensions, missing images, malformed redaction geometry, OCR geometry collisions, and stale OCR metadata.
+- Install as a PWA and build an Android release APK through GitHub Actions.
+
+## Local development
+
+```sh
+npm install
+npm run test:js
+npm run build
+npm run dev
+```
+
+Android build (requires Android SDK and Java 17):
+
+```sh
+npx cap add android   # only for a new checkout without android/
+npm run android:sync
+cd android
+./gradlew assembleRelease
+```
+
+## Portable document packs
+
+A `.dlpack` is a ZIP archive with a versioned JSON manifest and page image assets. The importer validates format version, page count, IDs, dimensions, image types, asset paths, and redaction coordinates before restoring a document. Keep a second copy of important backups outside the device. Do not treat a backup pack as encrypted: it contains the document images in readable form.
+
+## Capability status and limitations
+
+- OCR is **not yet active**. The interface does not claim text recognition or create a hidden text layer.
+- Automatic page-edge detection and four-corner perspective correction are not yet implemented.
+- PDF output is raster-based; tagged/accessibility text layers and selectable OCR text are not implemented.
+- Camera capture depends on platform permission and the Capacitor Camera plugin. Physical-device permission and capture flows still require device testing.
+- The integrity doctor is a deterministic metadata/geometry check, not a legal authenticity certificate or a guarantee that source images have not been altered.
+- The app has no cloud sync or account backend. Local data can be lost if browser/app storage is cleared; export backups regularly.
+
+## Privacy and redaction
+
+Redaction rectangles are persisted as editable regions in the local workspace. Removing a region before export means that area will not be redacted in the next export. Exporters rasterize the page and burn opaque black pixels over regions that remain. The original source image remains in the local vault unless the user deletes the page/document. Verify every exported page before sharing; redaction is a sensitive operation and this app does not replace a dedicated review process.
