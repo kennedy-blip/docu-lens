@@ -1,10 +1,21 @@
-import {renderPage} from './ImagePipeline.js';
-import {visibleWords} from './OcrService.js';
-const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
-export function accessibilityReport(pages,title){const findings=[];if(!title?.trim())findings.push('Document title is missing.');pages.forEach((p,i)=>{const label=`Page ${i+1} (${p.title||'Untitled'})`;if(!p.altText?.trim())findings.push(`${label}: image alt text is missing.`);if(p.ocr&&p.ocr.geometryRevision!==p.geometryRevision)findings.push(`${label}: OCR is stale and will be omitted.`);else if(!p.ocr)findings.push(`${label}: no OCR text is available.`);else if(visibleWords(p).some(w=>w.confidence<60))findings.push(`${label}: OCR contains low-confidence words; review accuracy.`)});findings.push('PDF output is untagged; accessibility conformance has not been validated.');return {title:title||'Untitled Document',pageCount:pages.length,findings};}
-export async function exportHtml(pages,title,options={}){
- if(!Array.isArray(pages)||!pages.length)throw new Error('There are no pages to export.');
- let sections='';for(let i=0;i<pages.length;i++){const p=pages[i],canvas=await (options.render||renderPage)(p),image=canvas.toDataURL('image/png');if(!/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(image))throw new Error('Page image could not be encoded.');const text=visibleWords(p).map(w=>w.text).join(' ');sections+=`<section id="page-${i+1}" aria-labelledby="heading-${i+1}"><h2 id="heading-${i+1}">${escapeHtml(p.title||`Page ${i+1}`)}</h2><img src="${image}" alt="${escapeHtml(p.altText||`Page ${i+1}: description not provided`)}"><p>${escapeHtml(text)}</p><a href="#navigation">Back to page navigation</a></section>`}
- const navigation=pages.map((p,i)=>`<li><a href="#page-${i+1}">${escapeHtml(p.title||`Page ${i+1}`)}</a></li>`).join('');
- return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title||'Untitled Document')}</title><style>body{font:1rem/1.6 system-ui,sans-serif;color:#17221c;background:#f8faf8;margin:0}main{max-width:60rem;margin:auto;padding:1.5rem}img{max-width:100%;height:auto;border:1px solid #bbb}section{margin:3rem 0}a:focus-visible{outline:3px solid #206c46;outline-offset:3px}</style></head><body><main><h1>${escapeHtml(title||'Untitled Document')}</h1><nav id="navigation" aria-label="Page navigation"><ol>${navigation}</ol></nav>${sections}</main></body></html>`;
+import { rectToPixelBox } from './DocumentAuditMirror.js';
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function blobDataUrl(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error('Could not read page image'));reader.readAsDataURL(blob);});}
+async function renderPage(page){
+ if(!Number.isSafeInteger(page.width)||!Number.isSafeInteger(page.height)||page.width<=0||page.height<=0)throw new Error('Invalid page dimensions');
+ const bitmap=await createImageBitmap(page.blob);
+ try{
+  const canvas=document.createElement('canvas');canvas.width=page.width;canvas.height=page.height;
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
+  ctx.drawImage(bitmap,0,0,page.width,page.height);ctx.fillStyle='#000';
+  for(const item of page.redactions||[]){const r=item.rect;if(!r)continue;const box=rectToPixelBox(r,page.width,page.height);ctx.fillRect(box.x,box.y,box.width,box.height);}
+  return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not render redacted page')),'image/png'));
+ }finally{bitmap.close();}
+}
+export async function exportHtml(pages,title='Document'){
+ if(!Array.isArray(pages)||!pages.length)throw new Error('There are no pages to export');
+ const sections=[];
+ for(let i=0;i<pages.length;i++){const p=pages[i],safeBlob=await renderPage(p),src=await blobDataUrl(safeBlob);sections.push('<section class="page"><h2>'+escapeHtml(p.name||('Page '+(i+1)))+'</h2><img src="'+src+'" alt="'+escapeHtml(p.name||('Page '+(i+1)))+'"></section>');}
+ const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escapeHtml(title)+'</title><style>*{box-sizing:border-box}body{margin:0;padding:2rem;background:#eef1f5;color:#172333;font:16px system-ui,sans-serif}.document{max-width:960px;margin:auto}.page{background:white;margin:0 auto 2rem;padding:1.5rem;box-shadow:0 8px 28px #17233318;break-after:page}.page img{display:block;max-width:100%;height:auto;margin:auto}.page h2{font-size:1rem;font-weight:600;color:#536174}@media print{body{padding:0;background:white}.page{box-shadow:none;margin:0;break-after:page}}</style></head><body><main class="document"><h1>'+escapeHtml(title)+'</h1>'+sections.join('')+'</main></body></html>';
+ return {blob:new Blob([html],{type:'text/html;charset=utf-8'}),html};
 }
