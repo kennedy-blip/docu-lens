@@ -6,7 +6,7 @@ import { exportHtml } from './services/HtmlExporter.js';
 import { packDocument, unpackDocument } from './services/DocumentPack.js';
 import { auditDocument } from './services/DocumentDoctor.js';
 import { recognizePage, terminateOcrWorker, OCR_LANGUAGES } from './services/OcrService.js';
-import { recognizePageWithDetection, recognizeDocumentPages } from './services/DocumentOcr.js';
+import { recognizePageWithDetection, recognizeDocumentPages, applyRecognizedPages } from './services/DocumentOcr.js';
 import { summarizeOcrQuality, getOcrReviewWords } from './services/OcrQuality.js';
 import { fingerprintPage } from './services/ImageFingerprint.js';
 import { hamming64 } from './services/DocumentAuditMirror.js';
@@ -89,9 +89,8 @@ async function runDocumentOcr(){
  if(!pages.length||busy)return;const snapshot=[...pages];busy=true;batchOcrProgress='Starting page-by-page language recognition…';ocrProgress='';checkpoint();
  try{
   const results=await recognizeDocumentPages(snapshot,{recognizePage,autoDetect:autoDetectLanguage,fallbackLanguage:ocrLanguage,onPageStart:(page,index,total)=>{batchOcrProgress='Page '+(index+1)+' of '+total+' · '+page.name;},onProgress:m=>{if(Number.isFinite(m.progress))batchOcrProgress+=' · '+Math.round(m.progress*100)+'%';}});
-  const byId=new Map(results.map(r=>[r.pageId,r]));
-  pages=pages.map(page=>{const result=byId.get(page.id);if(!result||result.status!=='complete')return result?{...page,ocrStatus:'failed',ocrError:result.error}:{...page};return{...page,ocrText:result.text,ocrWords:result.words,ocrStatus:'complete',ocrLanguage:result.language,ocrDetectedLanguage:result.detectedLanguage,ocrDetectionStatus:result.detectionStatus,ocrConfidence:result.confidence??null,ocrUpdatedAt:Date.now(),ocrError:null};});
-  await persist();const completed=results.filter(r=>r.status==='complete').length,failed=results.length-completed;batchOcrProgress='Finished · '+completed+' page(s) recognized'+(failed?' · '+failed+' failed':'')+'. Each page was detected independently.';ocrProgress=batchOcrProgress;
+  const applied=applyRecognizedPages(pages,snapshot,results);pages=applied.pages;
+  await persist();batchOcrProgress='Finished · '+applied.completed+' page(s) recognized'+(applied.failed?' · '+applied.failed+' failed':'')+(applied.changed?' · '+applied.changed+' changed during OCR; results discarded':'')+'. Each page was detected independently.';ocrProgress=batchOcrProgress;
  }catch(e){batchOcrProgress='DOCUMENT OCR FAILED · '+(e?.message||'Unknown error');}finally{busy=false;}
 }
 async function exportPack(){busy=true;try{const bytes=await packDocument({title,pages});const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.docu-lens.pack'}));const a=document.createElement('a');a.href=url;a.download='docu-lens.dlpack';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status='DOCUMENT PACK EXPORTED · '+bytes.length+' BYTES';}catch(e){status='PACK EXPORT BLOCKED · '+e.message;}finally{busy=false;}}

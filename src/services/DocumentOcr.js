@@ -56,3 +56,20 @@ export async function recognizeDocumentPages(pages, options) {
   }
   return results;
 }
+
+// Results are safe to attach only to the exact raster and dimensions recognized.
+// A page may have been rotated, enhanced, replaced, deleted or restored while OCR ran.
+export function applyRecognizedPages(currentPages, snapshots, results) {
+  const sourceById = new Map(snapshots.map(page => [page.id, { blob: page.blob, width: page.width, height: page.height }]));
+  const byId = new Map(results.map(result => [result.pageId, result]));
+  let changed = 0, completed = 0, failed = 0;
+  const pages = currentPages.map(page => {
+    const result = byId.get(page.id), source = sourceById.get(page.id);
+    if (!result || !source) return page;
+    if (page.blob !== source.blob || page.width !== source.width || page.height !== source.height) { changed++; return page; }
+    if (result.status !== 'complete') { failed++; return { ...page, ocrStatus:'failed', ocrError:result.error }; }
+    completed++;
+    return { ...page, ocrText:result.text, ocrWords:result.words, ocrStatus:'complete', ocrLanguage:result.language, ocrDetectedLanguage:result.detectedLanguage, ocrDetectionStatus:result.detectionStatus, ocrConfidence:result.confidence??null, ocrUpdatedAt:Date.now(), ocrError:null };
+  });
+  return { pages, completed, failed, changed };
+}
