@@ -23,3 +23,14 @@ test('clockwise page rotation maps redaction rectangles without losing coverage'
  assert.deepEqual(rotateNormalizedRectClockwise({x0:100000,y0:200000,x1:400000,y1:600000}),{x0:400000,y0:100000,x1:800000,y1:400000});
  assert.throws(()=>rotateNormalizedRectClockwise({x0:-1,y0:0,x1:10,y1:10}),/bounds/);
 });
+
+test('perspective warp maps a skewed page quadrilateral into a flat rectangle',()=>{
+ const width=120,height=120,pixels=new Uint8ClampedArray(width*height*4);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=(y*width+x)*4;pixels[i]=x;pixels[i+1]=y;pixels[i+2]=0;pixels[i+3]=255;}
+ const corners=[{x:10,y:10},{x:100,y:5},{x:110,y:110},{x:5,y:100}];
+ const result=perspectiveTransform({data:pixels},width,height,corners);
+ const first=result.imageData.data;
+ assert.equal(first[0],10);assert.equal(first[1],10);assert.equal(first[3],255);
+ const last=(result.height*result.width-1)*4;
+ assert.equal(first[last],110);assert.equal(first[last+1],110);assert.equal(first[last+3],255);
+});
