@@ -11,6 +11,7 @@ Private, offline-first document scanning and PDF workspace built with Svelte 5, 
 - Export a raster PDF or a self-contained HTML document.
 - Export/import a portable `.dlpack` backup containing page images, document title, page order, dimensions, and redaction geometry.
 - Keep the active document in IndexedDB and use bounded undo/redo for edits.
+- Run bundled English OCR locally with a worker, WASM core, and traineddata copied into the app build; recognized text and word boxes are stored with each page.
 - Run deterministic integrity checks for duplicate page IDs, invalid dimensions, missing images, malformed redaction geometry, OCR geometry collisions, and stale OCR metadata.
 - Install as a PWA and build an Android release APK through GitHub Actions.
 
@@ -38,7 +39,7 @@ A `.dlpack` is a ZIP archive with a versioned JSON manifest and page image asset
 
 ## Capability status and limitations
 
-- OCR is **not yet active**. The interface does not claim text recognition or create a hidden text layer.
+- OCR is active for English page images and runs locally using bundled worker/core/language assets. Web PWA users need to complete the first install/cache while online; the Android package includes the assets. Additional languages are not bundled.
 - Automatic page-edge detection and four-corner perspective correction are not yet implemented.
 - PDF output is raster-based; tagged/accessibility text layers and selectable OCR text are not implemented.
 - Camera capture depends on platform permission and the Capacitor Camera plugin. Physical-device permission and capture flows still require device testing.
