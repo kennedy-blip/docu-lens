@@ -1,0 +1,17 @@
+// Quadrilateral points are normalized coordinates ordered TL, TR, BR, BL.
+export function validateQuad(q){
+ if(!Array.isArray(q)||q.length!==4||q.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>1||p.y<0||p.y>1))throw new Error('Four corners must lie within the image.');
+ let sign=0;
+ for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4];const cross=(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);if(Math.abs(cross)<1e-6)throw new Error('Corners must form a non-degenerate convex quadrilateral.');if(!sign)sign=Math.sign(cross);else if(sign!==Math.sign(cross))throw new Error('Corners must form a non-crossing convex quadrilateral.');}
+ if(sign<0)throw new Error('Keep corners in top-left, top-right, bottom-right, bottom-left order.');
+ return q;
+}
+export function quadDimensions(q,width,height){validateQuad(q);if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)throw new Error('Invalid image dimensions.');const distance=(a,b)=>Math.hypot((a.x-b.x)*width,(a.y-b.y)*height);return {width:Math.max(1,Math.round(Math.max(distance(q[0],q[1]),distance(q[3],q[2])))),height:Math.max(1,Math.round(Math.max(distance(q[0],q[3]),distance(q[1],q[2]))))};}
+// Maps a unit square to the source quadrilateral (projective homography).
+export function quadTransform(q){validateQuad(q);const [p0,p1,p2,p3]=q;const dx1=p1.x-p2.x,dx2=p3.x-p2.x,dx3=p0.x-p1.x+p2.x-p3.x;const dy1=p1.y-p2.y,dy2=p3.y-p2.y,dy3=p0.y-p1.y+p2.y-p3.y;let g=0,h=0;if(Math.abs(dx3)>1e-12||Math.abs(dy3)>1e-12){const d=dx1*dy2-dx2*dy1;if(Math.abs(d)<1e-12)throw new Error('Perspective transform is singular.');g=(dx3*dy2-dx2*dy3)/d;h=(dx1*dy3-dx3*dy1)/d}const a=p1.x-p0.x+g*p1.x,b=p3.x-p0.x+h*p3.x,c=p0.x,d=p1.y-p0.y+g*p1.y,e=p3.y-p0.y+h*p3.y,f=p0.y;return (u,v)=>{const z=g*u+h*v+1;if(Math.abs(z)<1e-12)throw new Error('Perspective transform is singular.');return {x:(a*u+b*v+c)/z,y:(d*u+e*v+f)/z}}}
+export function warpPixels(source,width,height,quad,outWidth,outHeight){
+ if(!(source instanceof Uint8ClampedArray)||source.length!==width*height*4||!Number.isInteger(outWidth)||!Number.isInteger(outHeight)||outWidth<1||outHeight<1||outWidth*outHeight>16000000)throw new Error('Crop exceeds the 16 megapixel processing limit or has invalid dimensions.');
+ const map=quadTransform(quad),out=new Uint8ClampedArray(outWidth*outHeight*4);
+ for(let y=0;y<outHeight;y++){const v=outHeight===1?0:y/(outHeight-1);for(let x=0;x<outWidth;x++){const u=outWidth===1?0:x/(outWidth-1),p=map(u,v),sx=Math.min(width-1,Math.max(0,p.x*(width-1))),sy=Math.min(height-1,Math.max(0,p.y*(height-1))),x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(width-1,x0+1),y1=Math.min(height-1,y0+1),fx=sx-x0,fy=sy-y0,o=(y*outWidth+x)*4;for(let c=0;c<4;c++){const a=source[(y0*width+x0)*4+c]*(1-fx)+source[(y0*width+x1)*4+c]*fx,b=source[(y1*width+x0)*4+c]*(1-fx)+source[(y1*width+x1)*4+c]*fx;out[o+c]=Math.round(a*(1-fy)+b*fy)}}}return out;
+}
+export async function cropCanvas(source,quad){const {width,height}=quadDimensions(quad,source.width,source.height);if(width*height>16000000)throw new Error('Crop exceeds the 16 megapixel processing limit. Import a smaller image.');const input=source.getContext('2d',{willReadFrequently:true}).getImageData(0,0,source.width,source.height);const pixels=warpPixels(input.data,source.width,source.height,quad,width,height);const output=document.createElement('canvas');output.width=width;output.height=height;const ctx=output.getContext('2d');const image=ctx.createImageData(width,height);image.data.set(pixels);ctx.putImageData(image,0,0);return output}

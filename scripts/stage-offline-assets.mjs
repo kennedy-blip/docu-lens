@@ -1,0 +1,3 @@
+import {mkdir,copyFile,stat} from 'node:fs/promises';
+const files=[['node_modules/tesseract.js/dist/worker.min.js','public/ocr/worker.min.js'],['node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js','public/ocr/tesseract-core-lstm.wasm.js'],['node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js','public/ocr/tesseract-core-simd-lstm.wasm.js'],['node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz','public/ocr/eng.traineddata.gz']];
+await mkdir('public/ocr',{recursive:true});for(const [src,dest] of files){await copyFile(src,dest);if(!(await stat(dest)).size)throw new Error(`${dest} is empty`);console.log(`Staged ${dest}`)}

@@ -1,0 +1,63 @@
+name: Build and bundle unsigned Android APK
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Enforce source TypeScript guard before dependency installation
+        run: node scripts/verify-no-ts.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run reference, JavaScript, and PDF security fixture tests
+        run: npm run test:parity
+      - name: Stage and validate OCR assets
+        run: |
+          npm run stage:assets
+          test -s public/ocr/worker.min.js
+          test -s public/ocr/tesseract-core-lstm.wasm.js
+          test -s public/ocr/tesseract-core-simd-lstm.wasm.js
+          test -s public/ocr/eng.traineddata.gz
+          test -s public/fonts/DejaVuSans.ttf
+          npm run test:ocr
+      - name: Build and sync Android assets
+        run: npm run android:sync
+      - name: Assemble unsigned release APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+      - name: Record APK digest and byte length
+        run: |
+          set -eu
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$apk"
+          printf 'Unsigned CI APK; not suitable for installation until signed.\n' > android-apk-metadata.txt
+          printf 'Filename: app-release-unsigned.apk\nBytes: ' >> android-apk-metadata.txt
+          wc -c < "$apk" >> android-apk-metadata.txt
+          printf 'SHA-256: ' >> android-apk-metadata.txt
+          sha256sum "$apk" | cut -d ' ' -f 1 >> android-apk-metadata.txt
+          cat android-apk-metadata.txt
+      - name: Upload unsigned APK and metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: docu-lens-unsigned-ci-apk
+          path: |
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+            android-apk-metadata.txt
+          if-no-files-found: error

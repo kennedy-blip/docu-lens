@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {rectToPixelBox,rectsIntersectPpm,aHash64,hamming64,auditExportPlan} from './DocumentAuditMirror.js';
+const v=JSON.parse(readFileSync('backend/golden_vectors.json'));
+test('golden vectors',()=>{for(const x of v.pixelBoxes)assert.deepEqual(rectToPixelBox(x.rect,x.width,x.height),x.expected);for(const x of v.intersections)assert.equal(rectsIntersectPpm(x.a,x.b),x.expected);assert.equal(aHash64(Array.from({length:64},(_,i)=>i)),v.hashes[0].expected);assert.equal(hamming64('0','ffffffffffffffff'),64)});
+test('collision audit',()=>{const rect={x0:0,y0:0,x1:1,y1:1};assert.equal(auditExportPlan([{id:'p',width:1,height:1,redactions:[{rect}],ocrWords:[{id:'w',rect,includeInTextLayer:true}]}])[0].rule_id,'OCR_REDACTION_COLLISION')});

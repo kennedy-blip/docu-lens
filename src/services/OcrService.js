@@ -1,0 +1,5 @@
+import {createWorker} from 'tesseract.js';
+import {rectsIntersectPpm} from './DocumentAuditMirror.js';
+export function visibleWords(page){if(!page.ocr||page.ocr.geometryRevision!==page.geometryRevision)return [];return page.ocr.words.filter(word=>!(page.redactions||[]).some(rect=>rectsIntersectPpm(word.rect,rect)))}
+export function normalizeWords(words,width,height){if(!width||!height)throw new Error('OCR image dimensions are invalid.');const clamp=n=>Math.max(0,Math.min(1000000,n));return (words||[]).filter(w=>w.text?.trim()&&w.bbox&&w.bbox.x1>w.bbox.x0&&w.bbox.y1>w.bbox.y0).map(w=>({text:w.text,confidence:Number.isFinite(w.confidence)?w.confidence:0,rect:{x0:clamp(Math.floor(w.bbox.x0/width*1000000)),y0:clamp(Math.floor(w.bbox.y0/height*1000000)),x1:clamp(Math.ceil(w.bbox.x1/width*1000000)),y1:clamp(Math.ceil(w.bbox.y1/height*1000000))}})).filter(w=>w.rect.x1>w.rect.x0&&w.rect.y1>w.rect.y0)}
+export async function initializeOcr(logger){const base=new URL(`${import.meta.env.BASE_URL}ocr/`,location.href).href;return createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,cacheMethod:'none',gzip:true,logger});}
