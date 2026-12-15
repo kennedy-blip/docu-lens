@@ -27,9 +27,16 @@ export async function packDocument({ title = 'Document', pages = [] }) {
     const redactions = (page.redactions || []).map(item => { validateRect(item.rect); return { id: safeId(item.id), rect: item.rect }; });
     const path = 'pages/' + id + '.img';
     files[path] = new Uint8Array(await page.blob.arrayBuffer());
-    manifest.pages.push({ id, name: String(page.name || 'Page').slice(0, 240), width: page.width, height: page.height, mime: page.blob.type, path, redactions });
+    const ocrWords = (page.ocrWords || []).map(word => {
+      safeId(word.id);
+      validateRect(word.rect);
+      return { id: word.id, text: String(word.text || '').slice(0, 2000), confidence: Number.isFinite(word.confidence) ? Math.max(0, Math.min(100, word.confidence)) : null, rect: word.rect, includeInTextLayer: word.includeInTextLayer === true };
+    });
+    manifest.pages.push({ id, name: String(page.name || 'Page').slice(0, 240), width: page.width, height: page.height, mime: page.blob.type, path, redactions, ocrText: String(page.ocrText || '').slice(0, 50000), ocrStatus: String(page.ocrStatus || 'not-run').slice(0, 24), ocrConfidence: Number.isFinite(page.ocrConfidence) ? page.ocrConfidence : null, ocrUpdatedAt: Number.isFinite(page.ocrUpdatedAt) ? page.ocrUpdatedAt : null, ocrWords });
   }
-  files['manifest.json'] = strToU8(JSON.stringify(manifest));
+  const manifestBytes = strToU8(JSON.stringify(manifest));
+  if (manifestBytes.byteLength > 1024 * 1024) throw new Error('Document metadata exceeds the 1 MB pack limit');
+  files['manifest.json'] = manifestBytes;
   const output = zipSync(files, { level: 6 });
   if (output.byteLength > MAX_PACK_BYTES) throw new Error('Generated pack exceeds 500 MB limit');
   return output;
@@ -66,7 +73,8 @@ export async function unpackDocument(input) {
     const asset = files[entry.path];
     if (!asset || !asset.length || asset.length > MAX_FILE_BYTES) throw new Error('Page asset is missing or oversized');
     const redactions = (entry.redactions || []).map(item => { safeId(item.id); validateRect(item.rect); return { id: item.id, rect: item.rect }; });
-    pages.push({ id, name: String(entry.name || 'Page').slice(0, 240), width: entry.width, height: entry.height, blob: new Blob([asset], { type: entry.mime }), redactions });
+    const ocrWords = (entry.ocrWords || []).map(word => { safeId(word.id); validateRect(word.rect); return { id: word.id, text: String(word.text || '').slice(0, 2000), confidence: Number.isFinite(word.confidence) ? word.confidence : null, rect: word.rect, includeInTextLayer: word.includeInTextLayer === true }; });
+    pages.push({ id, name: String(entry.name || 'Page').slice(0, 240), width: entry.width, height: entry.height, blob: new Blob([asset], { type: entry.mime }), redactions, ocrText: String(entry.ocrText || '').slice(0, 50000), ocrStatus: String(entry.ocrStatus || 'not-run').slice(0, 24), ocrConfidence: Number.isFinite(entry.ocrConfidence) ? entry.ocrConfidence : null, ocrUpdatedAt: Number.isFinite(entry.ocrUpdatedAt) ? entry.ocrUpdatedAt : null, ocrWords });
   }
   return { title: String(manifest.title || 'Document').slice(0, 240), pages };
 }
