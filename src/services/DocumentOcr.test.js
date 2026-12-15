@@ -45,12 +45,10 @@ test('uses manual fallback when automatic detection is uncertain', async () => {
 
 test('recognizes mixed-language documents independently per page and continues after a page error', async () => {
   const languages = ['swa', 'eng'];
-  let index = 0;
   const results = await recognizeDocumentPages([page('one'), page('two'), page('three')], {
-    recognizePage: async (_blob, _width, _height, _progress, language) => {
-      const current = index++;
-      if (current === 2) throw new Error('bad image');
-      const text = current === 0
+    recognizePage: async (_blob, width) => {
+      if (width === 103) throw new Error('bad image');
+      const text = width === 101
         ? 'Habari yako. Tunazungumza Kiswahili kila siku.'
         : 'This document contains enough English words to identify the language.';
       return { text, words: [] };
