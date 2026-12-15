@@ -31,7 +31,7 @@ mkdirSync(coreOutput, { recursive: true });
 mkdirSync(langOutput, { recursive: true });
 const tesseractRoot = packageRoot('tesseract.js');
 const coreRoot = packageRoot('tesseract.js-core');
-const languageRoot = packageRoot('@tesseract.js-data/eng');
+const languages = ['eng', 'deu', 'fra', 'spa'];
 const worker = join(tesseractRoot, 'dist', 'worker.min.js');
 if (!existsSync(worker)) throw new Error('Tesseract worker asset is missing');
 copyFileSync(worker, join(output, 'worker.min.js'));
@@ -39,7 +39,10 @@ const coreFiles = readdirSync(coreRoot).filter(name => /^tesseract-core.*\.(?:js
 for (const name of coreFiles) copyFileSync(join(coreRoot, name), join(coreOutput, name));
 const requiredCore = ['tesseract-core.wasm.js','tesseract-core-simd.wasm.js','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm.js'];
 for (const name of requiredCore) if (!coreFiles.includes(name) || !existsSync(join(coreRoot, name.replace('.js', '')))) throw new Error('Missing required Tesseract core variant: ' + name);
-const trainedData = findFile(languageRoot, 'eng.traineddata.gz');
-if (!trainedData) throw new Error('Bundled English traineddata is missing');
-copyFileSync(trainedData, join(langOutput, 'eng.traineddata.gz'));
-console.log('Bundled local Tesseract worker, ' + coreFiles.length + ' core assets, and English traineddata.');
+for (const language of languages) {
+  const languageRoot = packageRoot('@tesseract.js-data/' + language);
+  const trainedData = findFile(languageRoot, language + '.traineddata.gz');
+  if (!trainedData) throw new Error('Bundled traineddata is missing for ' + language);
+  copyFileSync(trainedData, join(langOutput, language + '.traineddata.gz'));
+}
+console.log('Bundled local Tesseract worker, ' + coreFiles.length + ' core assets, and traineddata for: ' + languages.join(', ') + '.');
