@@ -37,6 +37,10 @@ cd android
 ./gradlew assembleRelease
 ```
 
+## Home Beacon integration
+
+The web page loads the externally hosted Home Beacon client when a network connection is available. This third-party script runs with access to the page; its behavior and data handling are governed by the Home Beacon service and have not been independently verified here. The script is not bundled or required to load the application shell offline.
+
 ## OCR and offline behavior
 
 OCR language models are copied into public/tesseract/lang during the build. The interface offers English, German, French, Spanish, and Swahili. Automatic language detection runs locally against an initial OCR text sample, then uses the matching bundled OCR model when the result is supported. Run OCR on one page or use **Recognize all pages** to process a multi-page document sequentially; each page is detected independently and stores its own recognized language and detection status. This supports documents where one page is English and another is Kiswahili without forcing one language across the entire file. Users can disable detection and choose a language manually. Short, unclear, or unsupported-language samples are reported as uncertain instead of being presented as a confident identification. Recognition and detection are performed locally; no page image or recognized text is sent to a remote OCR service. PWA users need an initial online install/cache so the worker, WASM core, and traineddata are available offline. Android builds package the assets.
