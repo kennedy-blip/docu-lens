@@ -16,11 +16,14 @@ function safeId(id) {
 export async function packDocument({ title = 'Document', pages = [] }) {
   if (!Array.isArray(pages) || !pages.length || pages.length > MAX_PAGES) throw new Error('Document must contain 1–250 pages');
   const files = {};
+  let totalSourceBytes = 0;
   const manifest = { format: 'DOCU-LENS-PACK', version: 1, title: String(title).slice(0, 240), pages: [] };
   for (const page of pages) {
     const id = safeId(page.id);
     if (!Number.isSafeInteger(page.width) || !Number.isSafeInteger(page.height) || page.width < 1 || page.height < 1 || page.width > 30000 || page.height > 30000) throw new Error('Invalid page dimensions');
     if (!(page.blob instanceof Blob) || !IMAGE_TYPES.has(page.blob.type) || page.blob.size > MAX_FILE_BYTES) throw new Error('Unsupported or oversized page image');
+    totalSourceBytes += page.blob.size;
+    if (totalSourceBytes > MAX_PACK_BYTES) throw new Error('Document source images exceed the 500 MB pack limit');
     const redactions = (page.redactions || []).map(item => { validateRect(item.rect); return { id: safeId(item.id), rect: item.rect }; });
     const path = 'pages/' + id + '.img';
     files[path] = new Uint8Array(await page.blob.arrayBuffer());
