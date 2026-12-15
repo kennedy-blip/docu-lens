@@ -26,7 +26,7 @@ export async function exportPdf(pages,title){
         if(typeof word?.text!=='string'||!word.text.trim()||wordIntersectsRedaction(word,p.redactions||[]))continue;
         const placement=wordToPdfPlacement(word,layout.width,layout.height);
         if(!placement)continue;
-        page.drawText(word.text.replace(/[\\x00-\\x1f\\x7f]/g,' ').slice(0,200),{
+        page.drawText(word.text.replace(/[\x00-\x1f\x7f]/g,' ').slice(0,200),{
           x:placement.x,y:placement.y,size:placement.size,font:searchFont,opacity:0
         });
       }
