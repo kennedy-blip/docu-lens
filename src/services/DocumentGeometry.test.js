@@ -18,3 +18,9 @@ test('perspective warp maps a rectangular page and preserves pixels',()=>{
  assert.equal(result.width,100);assert.equal(result.height,120);
  assert.equal(result.imageData.data[0],200);assert.equal(result.imageData.data[3],255);
 });
+
+test('clockwise page rotation maps redaction rectangles without losing coverage',()=>{
+ const { rotateNormalizedRectClockwise } = await import('./DocumentGeometry.js');
+ assert.deepEqual(rotateNormalizedRectClockwise({x0:100000,y0:200000,x1:400000,y1:600000}),{x0:400000,y0:100000,x1:800000,y1:400000});
+ assert.throws(()=>rotateNormalizedRectClockwise({x0:-1,y0:0,x1:10,y1:10}),/bounds/);
+});
