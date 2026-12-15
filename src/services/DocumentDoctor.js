@@ -13,11 +13,11 @@ export function auditDocument(pages) {
       issues.push({ rule_id: 'PAGE_IMAGE_MISSING', severity: 'CRITICAL', page_id: id, description: 'The page image is missing or empty.' });
     }
     for (const item of page?.redactions || []) {
-      try { normalizeRectPpm(item.rect); }
+      try { const q = item.rect; if (!q || !['x0','y0','x1','y1'].every(k => Number.isSafeInteger(q[k]) && q[k] >= 0 && q[k] <= 1000000)) throw new Error('out of bounds'); normalizeRectPpm(q); }
       catch { issues.push({ rule_id: 'REDACTION_GEOMETRY_INVALID', severity: 'CRITICAL', page_id: id, subject_id: String(item?.id ?? ''), description: 'A redaction region has invalid or out-of-bounds geometry.' }); }
     }
     for (const word of page?.ocrWords || []) {
-      try { normalizeRectPpm(word.rect); }
+      try { const q = word.rect; if (!q || !['x0','y0','x1','y1'].every(k => Number.isSafeInteger(q[k]) && q[k] >= 0 && q[k] <= 1000000)) throw new Error('out of bounds'); normalizeRectPpm(q); }
       catch { issues.push({ rule_id: 'OCR_WORD_GEOMETRY_INVALID', severity: 'CRITICAL', page_id: id, subject_id: String(word?.id ?? ''), description: 'An OCR word has invalid geometry.' }); continue; }
       if (word.includeInTextLayer) {
         for (const redaction of page?.redactions || []) {
