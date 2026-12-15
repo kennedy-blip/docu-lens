@@ -13,8 +13,8 @@ export function orderCorners(points) {
 
 export function validateCorners(points, width, height) {
   if (!Number.isFinite(width)||!Number.isFinite(height)||width<2||height<2) return false;
-  let p;
-  try { p=orderCorners(points); } catch { return false; }
+  const p=points;
+  if (!Array.isArray(p) || p.length!==4) return false;
   if (p.some(v=>!Number.isFinite(v.x)||!Number.isFinite(v.y)||v.x<0||v.y<0||v.x>width-1||v.y>height-1)) return false;
   const cross=(a,b,c)=>(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);
   const signs=p.map((v,i)=>Math.sign(cross(v,p[(i+1)%4],p[(i+2)%4])));
@@ -73,7 +73,7 @@ function solveLinear(a,b){
   return m.map(r=>r[n]);
 }
 export function perspectiveTransform(imageData, width, height, corners, maxDimension=3000){
-  const p=orderCorners(corners);
+  const p=[...corners];
   if(!validateCorners(p,width,height))throw new Error('Adjust the four corners so they form a valid page quadrilateral');
   const top=Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y),bottom=Math.hypot(p[2].x-p[3].x,p[2].y-p[3].y);
   const left=Math.hypot(p[3].x-p[0].x,p[3].y-p[0].y),right=Math.hypot(p[2].x-p[1].x,p[2].y-p[1].y);
