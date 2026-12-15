@@ -77,8 +77,8 @@ export function perspectiveTransform(imageData, width, height, corners, maxDimen
   if(!validateCorners(p,width,height))throw new Error('Adjust the four corners so they form a valid page quadrilateral');
   const top=Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y),bottom=Math.hypot(p[2].x-p[3].x,p[2].y-p[3].y);
   const left=Math.hypot(p[3].x-p[0].x,p[3].y-p[0].y),right=Math.hypot(p[2].x-p[1].x,p[2].y-p[1].y);
-  const outW=Math.max(2,Math.min(maxDimension,Math.round(Math.max(top,bottom))));
-  const outH=Math.max(2,Math.min(maxDimension,Math.round(Math.max(left,right))));
+  const outW=Math.max(2,Math.min(maxDimension,Math.round(Math.max(top,bottom))+1));
+  const outH=Math.max(2,Math.min(maxDimension,Math.round(Math.max(left,right))+1));
   const dst=[[0,0],[outW-1,0],[outW-1,outH-1],[0,outH-1]],A=[],B=[];
   for(let i=0;i<4;i++){const [u,v]=dst[i],{x,y}=p[i];A.push([u,v,1,0,0,0,-u*x,-v*x]);B.push(x);A.push([0,0,0,u,v,1,-u*y,-v*y]);B.push(y);}
   const h=solveLinear(A,B),data=new Uint8ClampedArray(outW*outH*4),src=imageData.data;
