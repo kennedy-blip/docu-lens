@@ -1,3 +1,4 @@
+import { normalizeRectPpm, rectsIntersectPpm } from './DocumentAuditMirror.js';
 export function auditDocument(pages) {
   const issues = [], seen = new Set();
   if (!Array.isArray(pages)) return [{ rule_id: 'DOCUMENT_PAGES_INVALID', severity: 'CRITICAL', description: 'Document pages must be an array.' }];
