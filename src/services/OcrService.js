@@ -1,7 +1,7 @@
 import { createWorker } from 'tesseract.js';
 import { ocrWordToPpm } from './OcrGeometry.js';
 
-export const OCR_LANGUAGES = Object.freeze({ eng: 'English', deu: 'German', fra: 'French', spa: 'Spanish' });
+export const OCR_LANGUAGES = Object.freeze({ eng: 'English', deu: 'German', fra: 'French', spa: 'Spanish', swa: 'Swahili' });
 let workerPromise = null;
 let activeLanguage = null;
 export async function recognizePage(blob, width, height, onProgress = () => {}, language = 'eng') {
