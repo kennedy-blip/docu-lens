@@ -15,7 +15,7 @@ export function summarizeOcrQuality(words = []) {
     summary.total += 1;
     summary[classifyOcrConfidence(word.confidence)] += 1;
   }
-  summary.needsReview = summary.low + summary.review;
+  summary.needsReview = summary.low + summary.review + summary.unknown;
   return summary;
 }
 
