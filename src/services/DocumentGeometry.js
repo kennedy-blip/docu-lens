@@ -90,3 +90,9 @@ export function perspectiveTransform(imageData, width, height, corners, maxDimen
   const warped=typeof ImageData!=='undefined'?new ImageData(data,outW,outH):{data,width:outW,height:outH};
   return {width:outW,height:outH,imageData:warped};
 }
+
+export function rotateNormalizedRectClockwise(rect) {
+  if (!rect || !['x0','y0','x1','y1'].every(key => Number.isSafeInteger(rect[key]))) throw new Error('A normalized rectangle is required');
+  if (rect.x0 < 0 || rect.y0 < 0 || rect.x1 > 1000000 || rect.y1 > 1000000 || rect.x1 <= rect.x0 || rect.y1 <= rect.y0) throw new Error('Rectangle is outside normalized page bounds');
+  return { x0: 1000000 - rect.y1, y0: rect.x0, x1: 1000000 - rect.y0, y1: rect.x1 };
+}
