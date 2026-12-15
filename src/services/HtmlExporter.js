@@ -1,3 +1,4 @@
+import { rectToPixelBox } from './DocumentAuditMirror.js';
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function blobDataUrl(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error('Could not read page image'));reader.readAsDataURL(blob);});}
 async function renderPage(page){
@@ -7,7 +8,7 @@ async function renderPage(page){
   const canvas=document.createElement('canvas');canvas.width=page.width;canvas.height=page.height;
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
   ctx.drawImage(bitmap,0,0,page.width,page.height);ctx.fillStyle='#000';
-  for(const item of page.redactions||[]){const r=item.rect;if(!r)continue;const x=Math.round(r.x0/1000000*page.width),y=Math.round(r.y0/1000000*page.height),right=Math.round(r.x1/1000000*page.width),bottom=Math.round(r.y1/1000000*page.height);ctx.fillRect(x,y,Math.max(0,right-x),Math.max(0,bottom-y));}
+  for(const item of page.redactions||[]){const r=item.rect;if(!r)continue;const box=rectToPixelBox(r,page.width,page.height);ctx.fillRect(box.x,box.y,box.width,box.height);}
   return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not render redacted page')),'image/png'));
  }finally{bitmap.close();}
 }
