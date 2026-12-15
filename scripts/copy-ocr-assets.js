@@ -31,7 +31,7 @@ mkdirSync(coreOutput, { recursive: true });
 mkdirSync(langOutput, { recursive: true });
 const tesseractRoot = packageRoot('tesseract.js');
 const coreRoot = packageRoot('tesseract.js-core');
-const languages = ['eng', 'deu', 'fra', 'spa'];
+const languages = ['eng', 'deu', 'fra', 'spa', 'swa'];
 const worker = join(tesseractRoot, 'dist', 'worker.min.js');
 if (!existsSync(worker)) throw new Error('Tesseract worker asset is missing');
 copyFileSync(worker, join(output, 'worker.min.js'));
