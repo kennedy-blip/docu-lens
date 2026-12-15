@@ -37,7 +37,7 @@ if (!existsSync(worker)) throw new Error('Tesseract worker asset is missing');
 copyFileSync(worker, join(output, 'worker.min.js'));
 const coreFiles = readdirSync(coreRoot).filter(name => /^tesseract-core.*\.(?:js|wasm)$/.test(name));
 for (const name of coreFiles) copyFileSync(join(coreRoot, name), join(coreOutput, name));
-if (!coreFiles.some(name => name.endsWith('.wasm.js')) || !coreFiles.some(name => name.endsWith('.wasm'))) throw new Error('Tesseract WASM core assets are incomplete');
+const requiredCore = ['tesseract-core.wasm.js','tesseract-core-simd.wasm.js','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm.js'];\nfor (const name of requiredCore) if (!coreFiles.includes(name) || !existsSync(join(coreRoot, name.replace('.js', '')))) throw new Error('Missing required Tesseract core variant: ' + name);
 const trainedData = findFile(languageRoot, 'eng.traineddata.gz');
 if (!trainedData) throw new Error('Bundled English traineddata is missing');
 copyFileSync(trainedData, join(langOutput, 'eng.traineddata.gz'));
