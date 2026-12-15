@@ -23,3 +23,8 @@ test('document doctor reports stale OCR and empty documents', () => {
   const page = { id: 'p1', width: 10, height: 10, blob: { size: 1 }, ocrStatus: 'stale' };
   assert.ok(auditDocument([page]).some(x => x.rule_id === 'OCR_STALE'));
 });
+
+test('document doctor detects OCR words crossing redaction regions', () => {
+  const page = { id: 'p1', width: 10, height: 10, blob: { size: 1 }, redactions: [{ id: 'r1', rect: { x0: 100000, y0: 100000, x1: 500000, y1: 500000 } }], ocrWords: [{ id: 'w1', rect: { x0: 400000, y0: 400000, x1: 600000, y1: 600000 }, includeInTextLayer: true }] };
+  assert.ok(auditDocument([page]).some(x => x.rule_id === 'OCR_REDACTION_COLLISION'));
+});
