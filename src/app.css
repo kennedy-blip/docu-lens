@@ -4,3 +4,9 @@
 .audit-results{max-height:260px;overflow:auto;padding-left:18px}.audit-results li{padding:7px 0;border-bottom:1px solid #263844}.audit-results b{color:#f1b66e}.audit-results p{margin:3px 0 0}
 
 .ocr-output{width:100%;min-height:140px;margin-top:10px;padding:10px;border:1px solid #2b4351;border-radius:8px;background:#0c151d;color:#dce9ee;font:11px/1.6 ui-monospace,monospace;resize:vertical}
+
+.paper.scan-edit{cursor:default}
+.corner-handle{position:absolute;z-index:5;width:22px;height:22px;min-width:22px;min-height:22px;padding:0;border:3px solid #06151b;border-radius:50%;background:#70e6dc;box-shadow:0 0 0 2px #70e6dc,0 3px 12px #000b;transform:translate(-50%,-50%);touch-action:none;cursor:grab}
+.corner-handle:active{cursor:grabbing;background:#fff}
+.paper.scan-edit .blackout{pointer-events:none}
+@media(max-width:650px){.corner-handle{width:26px;height:26px;min-width:26px;min-height:26px}}
