@@ -1,11 +1,16 @@
 import { createWorker } from 'tesseract.js';
 import { ocrWordToPpm } from './OcrGeometry.js';
 
+export const OCR_LANGUAGES = Object.freeze({ eng: 'English', deu: 'German', fra: 'French', spa: 'Spanish' });
 let workerPromise = null;
-export async function recognizePage(blob, width, height, onProgress = () => {}) {
+let activeLanguage = null;
+export async function recognizePage(blob, width, height, onProgress = () => {}, language = 'eng') {
   if (!(blob instanceof Blob) || !blob.size) throw new Error('A valid page image is required for OCR');
+  if (!Object.hasOwn(OCR_LANGUAGES, language)) throw new Error('Unsupported OCR language: ' + language);
+  if (workerPromise && activeLanguage !== language) await terminateOcrWorker();
   if (!workerPromise) {
-    workerPromise = createWorker('eng', 1, {
+    activeLanguage = language;
+    workerPromise = createWorker(language, 1, {
       workerPath: '/tesseract/worker.min.js',
       corePath: '/tesseract/core/',
       langPath: '/tesseract/lang',
@@ -15,7 +20,7 @@ export async function recognizePage(blob, width, height, onProgress = () => {}) 
   }
   let worker;
   try { worker = await workerPromise; }
-  catch (error) { workerPromise = null; throw error; }
+  catch (error) { workerPromise = null; activeLanguage = null; throw error; }
   const result = await worker.recognize(blob, {}, { blocks: true });
   const words = (result.data.words || []).map((word, index) => ocrWordToPpm(word, width, height, index)).filter(Boolean);
   return { text: result.data.text || '', confidence: Number.isFinite(result.data.confidence) ? result.data.confidence : null, words };
@@ -23,5 +28,5 @@ export async function recognizePage(blob, width, height, onProgress = () => {}) 
 export async function terminateOcrWorker() {
   if (!workerPromise) return;
   try { const worker = await workerPromise; await worker.terminate(); }
-  finally { workerPromise = null; }
+  finally { workerPromise = null; activeLanguage = null; }
 }
