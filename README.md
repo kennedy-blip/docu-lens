@@ -12,6 +12,7 @@ Private, offline-first document scanning and PDF workspace built with Svelte 5, 
 - Export/import versioned .dlpack backups containing page images, redactions, and OCR metadata.
 - Keep documents in IndexedDB with bounded undo/redo.
 - Run local OCR with bundled English, German, French, Spanish, and Swahili traineddata, worker, and WASM core.
+- Review OCR word confidence with a per-page quality summary and a queue of low-confidence or unscored words; uncertain words are retained rather than silently discarded.
 - Suggest page corners, refine them with four draggable handles, and apply a local perspective warp.
 - Run integrity checks for page IDs, dimensions, missing images, redaction geometry, OCR geometry, stale OCR, and similar page fingerprints.
 - Install as a PWA and build an Android release APK through GitHub Actions.
