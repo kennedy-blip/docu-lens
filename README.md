@@ -36,7 +36,7 @@ cd android
 
 ## OCR and offline behavior
 
-OCR language models are copied into public/tesseract/lang during the build. The interface currently offers English, German, French, Spanish, and Swahili. Automatic language detection runs locally against an initial OCR text sample, then uses the matching bundled OCR model when the result is supported. Users can disable detection and choose a language manually. Short, unclear, or unsupported-language samples are reported as uncertain instead of being presented as a confident identification. Recognition and detection are performed locally; no page image or recognized text is sent to a remote OCR service. PWA users need an initial online install/cache so the worker, WASM core, and traineddata are available offline. Android builds package the assets.
+OCR language models are copied into public/tesseract/lang during the build. The interface offers English, German, French, Spanish, and Swahili. Automatic language detection runs locally against an initial OCR text sample, then uses the matching bundled OCR model when the result is supported. Run OCR on one page or use **Recognize all pages** to process a multi-page document sequentially; each page is detected independently and stores its own recognized language and detection status. This supports documents where one page is English and another is Kiswahili without forcing one language across the entire file. Users can disable detection and choose a language manually. Short, unclear, or unsupported-language samples are reported as uncertain instead of being presented as a confident identification. Recognition and detection are performed locally; no page image or recognized text is sent to a remote OCR service. PWA users need an initial online install/cache so the worker, WASM core, and traineddata are available offline. Android builds package the assets.
 
 ## Geometry and redaction safety
 
@@ -50,7 +50,7 @@ Redaction regions remain editable in the local workspace. Exporters burn opaque 
 
 ## Known limitations
 
-- OCR quality depends on image clarity, language selection, and page layout. Automatic language detection is best-effort and can be uncertain on short, mixed-language, or low-quality pages; review the detected language and use manual selection when needed.
+- OCR quality depends on image clarity, language selection, and page layout. Automatic language detection is best-effort and can be uncertain on short, genuinely mixed-language within-page, or low-quality pages; page-by-page processing does not yet separate multiple languages inside the same page. Review each page's detected language and use manual selection when needed. Batch OCR continues after an individual page fails and reports failed pages in the page list.
 - Automatic edge detection can fail on low contrast, patterned backgrounds, shadows, or documents touching image boundaries.
 - Camera permission/capture, offline launch, OCR performance, and sharing still need physical Android-device validation.
 - The integrity doctor is not a legal authenticity certificate.
