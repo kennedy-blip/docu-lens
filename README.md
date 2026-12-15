@@ -8,7 +8,7 @@ Private, offline-first document scanning and PDF workspace built with Svelte 5, 
 - Organize a multi-page document: select, reorder, rotate, and delete pages.
 - Apply raster enhancement presets (original, document, grayscale, whiteboard, black and white).
 - Draw redaction rectangles directly on the page, select them, and remove them before export. PDF and HTML export burn the selected opaque black regions into output page pixels.
-- Export a raster PDF or a self-contained HTML document.
+- Export a PDF with a raster page image plus an invisible selectable/searchable English OCR text layer on pages that have completed OCR; export a self-contained HTML document.
 - Export/import a portable `.dlpack` backup containing page images, document title, page order, dimensions, and redaction geometry.
 - Keep the active document in IndexedDB and use bounded undo/redo for edits.
 - Run bundled English OCR locally with a worker, WASM core, and traineddata copied into the app build; recognized text and word boxes are stored with each page.
@@ -41,7 +41,7 @@ A `.dlpack` is a ZIP archive with a versioned JSON manifest and page image asset
 
 - OCR is active for English page images and runs locally using bundled worker/core/language assets. Web PWA users need to complete the first install/cache while online; the Android package includes the assets. Additional languages are not bundled.
 - Automatic page-edge detection and four-corner perspective correction are not yet implemented.
-- PDF output is raster-based; tagged/accessibility text layers and selectable OCR text are not implemented.
+- PDF pages retain a high-fidelity raster image and add invisible selectable/searchable text for recognized OCR words. Words intersecting redaction regions are excluded from the text layer. This is not a tagged PDF and does not yet provide semantic reading order or full accessibility structure.
 - Camera capture depends on platform permission and the Capacitor Camera plugin. Physical-device permission and capture flows still require device testing.
 - The integrity doctor is a deterministic metadata/geometry check, not a legal authenticity certificate or a guarantee that source images have not been altered.
 - The app has no cloud sync or account backend. Local data can be lost if browser/app storage is cleared; export backups regularly.
