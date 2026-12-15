@@ -4,15 +4,16 @@ Private, offline-first document scanning and PDF workspace built with Svelte 5, 
 
 ## Current capabilities
 
-- Import image pages from the device or capture a page with the Capacitor Camera plugin.
-- Organize a multi-page document: select, reorder, rotate, and delete pages.
-- Apply raster enhancement presets (original, document, grayscale, whiteboard, black and white).
-- Draw redaction rectangles directly on the page, select them, and remove them before export. PDF and HTML export burn the selected opaque black regions into output page pixels.
-- Export a PDF with a raster page image plus an invisible selectable/searchable English OCR text layer on pages that have completed OCR; export a self-contained HTML document.
-- Export/import a portable `.dlpack` backup containing page images, document title, page order, dimensions, and redaction geometry.
-- Keep the active document in IndexedDB and use bounded undo/redo for edits.
-- Run bundled English OCR locally with a worker, WASM core, and traineddata copied into the app build; recognized text and word boxes are stored with each page.
-- Run deterministic integrity checks for duplicate page IDs, invalid dimensions, missing images, malformed redaction geometry, OCR geometry collisions, and stale OCR metadata.
+- Import image pages or capture a page with the Capacitor Camera plugin.
+- Organize multi-page documents: select, reorder, rotate, and delete pages.
+- Apply raster enhancement presets.
+- Draw editable redaction regions; PDF and HTML exporters burn opaque black pixels into output page images.
+- Export PDFs with invisible selectable/searchable OCR text and self-contained HTML.
+- Export/import versioned .dlpack backups containing page images, redactions, and OCR metadata.
+- Keep documents in IndexedDB with bounded undo/redo.
+- Run local OCR with bundled English, German, French, and Spanish traineddata, worker, and WASM core.
+- Suggest page corners, refine them with four draggable handles, and apply a local perspective warp.
+- Run integrity checks for page IDs, dimensions, missing images, redaction geometry, OCR geometry, stale OCR, and similar page fingerprints.
 - Install as a PWA and build an Android release APK through GitHub Actions.
 
 ## Local development
@@ -33,21 +34,24 @@ cd android
 ./gradlew assembleRelease
 ```
 
-## Portable document packs
+## OCR and offline behavior
 
-A `.dlpack` is a ZIP archive with a versioned JSON manifest and page image assets. The importer validates format version, page count, IDs, dimensions, image types, asset paths, and redaction coordinates before restoring a document. Keep a second copy of important backups outside the device. Do not treat a backup pack as encrypted: it contains the document images in readable form.
+OCR language models are copied into public/tesseract/lang during the build. The interface currently offers English, German, French, and Spanish. Recognition is performed locally; no page image or recognized text is sent to a remote OCR service. PWA users need an initial online install/cache so the worker, WASM core, and traineddata are available offline. Android builds package the assets.
 
-## Capability status and limitations
+## Geometry and redaction safety
 
-- OCR is active for English page images and runs locally using bundled worker/core/language assets. Web PWA users need to complete the first install/cache while online; the Android package includes the assets. Additional languages are not bundled.
-- Local document-boundary suggestions use image gradients and corner response; four draggable handles allow manual refinement.
-- Perspective correction performs a local pixel-level quadrilateral-to-rectangle warp. It is deliberately blocked while editable redaction regions exist so their geometry cannot silently become incorrect; flatten the redacted page through export and re-import before correcting it.
-- OCR text geometry is invalidated after perspective correction and OCR must be run again. Automatic detection is a suggestion, not a guarantee: inspect and adjust every corner before applying.
-- PDF pages retain a high-fidelity raster image and add invisible selectable/searchable text for recognized OCR words. Words intersecting redaction regions are excluded from the text layer. This is not a tagged PDF and does not yet provide semantic reading order or full accessibility structure.
-- Camera capture depends on platform permission and the Capacitor Camera plugin. Physical-device permission and capture flows still require device testing.
-- The integrity doctor is a deterministic metadata/geometry check, not a legal authenticity certificate or a guarantee that source images have not been altered.
-- The app has no cloud sync or account backend. Local data can be lost if browser/app storage is cleared; export backups regularly.
+Automatic corner detection is a suggestion, not a guarantee. Inspect all four handles and adjust them before applying perspective correction. OCR results are invalidated after geometric/image edits and should be regenerated.
 
-## Privacy and redaction
+Perspective correction is blocked while editable redaction regions exist because their geometry must not silently become misaligned. Export the redacted page, verify the flattened output, re-import it, and then apply correction if needed.
 
-Redaction rectangles are persisted as editable regions in the local workspace. Removing a region before export means that area will not be redacted in the next export. Exporters rasterize the page and burn opaque black pixels over regions that remain. The original source image remains in the local vault unless the user deletes the page/document. Verify every exported page before sharing; redaction is a sensitive operation and this app does not replace a dedicated review process.
+PDF output includes raster page images and invisible searchable text for recognized words. Words intersecting redaction regions are excluded from the text layer. The PDF is not tagged and does not yet provide semantic reading order or full accessibility structure.
+
+Redaction regions remain editable in the local workspace. Exporters burn opaque black pixels into output images, but the original source remains in the vault until deleted. Always inspect every exported page before sharing. .dlpack backups are not encrypted and contain readable page images.
+
+## Known limitations
+
+- OCR quality depends on image clarity, language selection, and page layout.
+- Automatic edge detection can fail on low contrast, patterned backgrounds, shadows, or documents touching image boundaries.
+- Camera permission/capture, offline launch, OCR performance, and sharing still need physical Android-device validation.
+- The integrity doctor is not a legal authenticity certificate.
+- There is no cloud sync or account backend. Export backups regularly because clearing app/browser storage can remove local documents.
