@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { recognizePageWithDetection, recognizeDocumentPages } from './DocumentOcr.js';
 
-const page = (id) => ({ id, blob: new Blob(['image']), width: 100, height: 100 });
+const page = (id) => ({ id, blob: new Blob(['image']), width: id === 'one' ? 101 : id === 'two' ? 102 : 103, height: 100 });
 
 test('automatically detects Swahili and reruns OCR with the Swahili model', async () => {
   const calls = [];
