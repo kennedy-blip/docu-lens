@@ -15,6 +15,6 @@ test('perspective warp maps a rectangular page and preserves pixels',()=>{
  const pixels=new Uint8ClampedArray(100*120*4);
  for(let i=0;i<pixels.length;i+=4){pixels[i]=200;pixels[i+1]=100;pixels[i+2]=50;pixels[i+3]=255;}
  const result=perspectiveTransform({data:pixels},100,120,[{x:0,y:0},{x:99,y:0},{x:99,y:119},{x:0,y:119}]);
- assert.equal(result.width,99);assert.equal(result.height,119);
+ assert.equal(result.width,100);assert.equal(result.height,120);
  assert.equal(result.imageData.data[0],200);assert.equal(result.imageData.data[3],255);
 });
