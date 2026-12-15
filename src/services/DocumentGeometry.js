@@ -87,5 +87,5 @@ export function perspectiveTransform(imageData, width, height, corners, maxDimen
     const x0=clamp(Math.floor(sx),0,width-1),y0=clamp(Math.floor(sy),0,height-1),x1=Math.min(width-1,x0+1),y1=Math.min(height-1,y0+1),fx=clamp(sx-x0,0,1),fy=clamp(sy-y0,0,1),di=(y*outW+x)*4;
     for(let c=0;c<4;c++){const a=src[(y0*width+x0)*4+c]*(1-fx)+src[(y0*width+x1)*4+c]*fx,b=src[(y1*width+x0)*4+c]*(1-fx)+src[(y1*width+x1)*4+c]*fx;data[di+c]=a*(1-fy)+b*fy;}
   }
-  return {width:outW,height:outH,imageData:new ImageData(data,outW,outH)};
+  const warped=typeof ImageData!=='undefined'?new ImageData(data,outW,outH):{data,width:outW,height:outH};\n  return {width:outW,height:outH,imageData:warped};
 }
