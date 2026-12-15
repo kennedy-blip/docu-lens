@@ -35,7 +35,20 @@ export async function unpackDocument(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (!bytes.length || bytes.byteLength > MAX_PACK_BYTES) throw new Error('Invalid or oversized document pack');
   let files;
-  try { files = unzipSync(bytes); } catch { throw new Error('Pack archive is damaged or invalid'); }
+  try {
+    let entryCount = 0, expandedBytes = 0;
+    files = unzipSync(bytes, { filter: entry => {
+      if (++entryCount > MAX_PAGES + 1) throw new Error('Pack contains too many archive entries');
+      const isManifest = entry.name === 'manifest.json';
+      const isPage = /^pages\/[a-zA-Z0-9_-]{1,80}\.img$/.test(entry.name);
+      if (!isManifest && !isPage) throw new Error('Pack contains an unexpected file path');
+      const limit = isManifest ? 1024 * 1024 : MAX_FILE_BYTES;
+      if (!Number.isSafeInteger(entry.originalSize) || entry.originalSize < 1 || entry.originalSize > limit) throw new Error('Pack entry exceeds its decompressed size limit');
+      expandedBytes += entry.originalSize;
+      if (expandedBytes > MAX_PACK_BYTES) throw new Error('Pack expands beyond the 500 MB limit');
+      return true;
+    } });
+  } catch (error) { throw new Error('Pack archive rejected: ' + (error?.message || 'damaged or invalid')); }
   if (!files['manifest.json']) throw new Error('Pack manifest is missing');
   let manifest;
   try { manifest = JSON.parse(strFromU8(files['manifest.json'])); } catch { throw new Error('Pack manifest is not valid JSON'); }
